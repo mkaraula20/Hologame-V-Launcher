@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title><!--GAME_TITLE--> - Controller</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      overflow: hidden;
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    body {
+      font-family: 'Jersey 10', cursive;
+      background: #0a0a0a;
+      color: white;
+      position: fixed;
+    }
+
+    /* Scanline overlay for retro CRT feel */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.15) 2px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 0.3rem;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+
+    .game-title {
+      font-size: 1.8rem;
+      color: #ffff00;
+      text-shadow: 2px 2px 0px #2121de, 0 0 10px rgba(255, 255, 0, 0.3);
+      letter-spacing: 2px;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      opacity: 0.7;
+    }
+
+    .connection-status {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff0000;
+      margin-right: 0.3rem;
+      animation: pulse 2s infinite;
+    }
+
+    .connection-status.connected {
+      background: #ffff00;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Full-screen D-Pad touch area */
+    .dpad-area {
+      flex: 1;
+      position: relative;
+      cursor: pointer;
+      border: 2px solid rgba(33, 33, 222, 0.4);
+      border-radius: 4px;
+      margin: 0.4rem;
+      overflow: hidden;
+    }
+
+    /* Cross-shaped divider */
+    .dpad-area::before,
+    .dpad-area::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Vertical line */
+    .dpad-area::before {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      margin-left: -1px;
+      background: linear-gradient(to bottom,
+        rgba(33, 33, 222, 0.5),
+        rgba(33, 33, 222, 0.2) 40%,
+        rgba(33, 33, 222, 0.2) 60%,
+        rgba(33, 33, 222, 0.5));
+    }
+
+    /* Horizontal line */
+    .dpad-area::after {
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      margin-top: -1px;
+      background: linear-gradient(to right,
+        rgba(33, 33, 222, 0.5),
+        rgba(33, 33, 222, 0.2) 40%,
+        rgba(33, 33, 222, 0.2) 60%,
+        rgba(33, 33, 222, 0.5));
+    }
+
+    /* Center dot */
+    .dpad-center-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 0, 0.3);
+      border: 1px solid rgba(255, 255, 0, 0.5);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Arrow indicators */
+    .direction-arrow {
+      position: absolute;
+      width: 0;
+      height: 0;
+      opacity: 0.2;
+      z-index: 3;
+      pointer-events: none;
+      transition: opacity 0.05s ease;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 0, 0));
+    }
+
+    .direction-arrow.active {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 0, 0.6));
+    }
+
+    .arrow-up {
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 24px solid #ffff00;
+    }
+
+    .arrow-down {
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 24px solid #ffff00;
+    }
+
+    .arrow-left {
+      left: 8%;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 18px solid transparent;
+      border-bottom: 18px solid transparent;
+      border-right: 24px solid #ffff00;
+    }
+
+    .arrow-right {
+      right: 8%;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 18px solid transparent;
+      border-bottom: 18px solid transparent;
+      border-left: 24px solid #ffff00;
+    }
+
+    /* Direction highlight overlay */
+    .direction-highlight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.05s ease;
+    }
+
+    .direction-highlight.active {
+      opacity: 1;
+    }
+
+    .highlight-up {
+      background: linear-gradient(to bottom, rgba(255, 255, 0, 0.1) 0%, transparent 45%);
+    }
+
+    .highlight-down {
+      background: linear-gradient(to top, rgba(255, 255, 0, 0.1) 0%, transparent 45%);
+    }
+
+    .highlight-left {
+      background: linear-gradient(to right, rgba(255, 255, 0, 0.1) 0%, transparent 45%);
+    }
+
+    .highlight-right {
+      background: linear-gradient(to left, rgba(255, 255, 0, 0.1) 0%, transparent 45%);
+    }
+
+    /* OK Button */
+    .ok-button {
+      position: fixed;
+      bottom: 1.2rem;
+      right: 1.2rem;
+      width: 56px;
+      height: 56px;
+      background: rgba(255, 255, 0, 0.08);
+      border: 2px solid rgba(255, 255, 0, 0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Jersey 10', cursive;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #ffff00;
+      cursor: pointer;
+      z-index: 1000;
+      text-shadow: 0 0 6px rgba(255, 255, 0, 0.3);
+    }
+
+    .ok-button.active {
+      background: #ffff00;
+      border-color: #ffff00;
+      color: #000;
+      text-shadow: none;
+      box-shadow: 0 0 16px rgba(255, 255, 0, 0.6);
+    }
+
+    /* Menu Button */
+    .back-button {
+      position: fixed;
+      top: 0.6rem;
+      right: 0.6rem;
+      padding: 0.4rem 0.8rem;
+      background: rgba(33, 33, 222, 0.15);
+      border: 2px solid rgba(33, 33, 222, 0.4);
+      border-radius: 4px;
+      color: #5555ff;
+      font-family: 'Jersey 10', cursive;
+      font-size: 1.1rem;
+      cursor: pointer;
+      z-index: 10000;
+      text-shadow: 0 0 6px rgba(33, 33, 222, 0.3);
+      letter-spacing: 1px;
+    }
+
+    .back-button:active {
+      background: rgba(33, 33, 222, 0.3);
+      box-shadow: 0 0 10px rgba(33, 33, 222, 0.3);
+    }
+
+    /* Landscape small screens */
+    @media (max-width: 700px) and (orientation: landscape) {
+      .header { padding: 0.1rem; }
+      .game-title { font-size: 1.2rem; }
+      .status { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <button class="back-button" onclick="backToMenu()">Menu</button>
+
+  <div class="container">
+    <div class="header">
+      <div class="game-title"><!--GAME_TITLE--></div>
+      <div class="status">
+        <span class="connection-status" id="connectionStatus"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </div>
+
+    <div class="dpad-area" id="dpadArea">
+      <!-- Direction highlights -->
+      <div class="direction-highlight highlight-up" id="hlUp"></div>
+      <div class="direction-highlight highlight-down" id="hlDown"></div>
+      <div class="direction-highlight highlight-left" id="hlLeft"></div>
+      <div class="direction-highlight highlight-right" id="hlRight"></div>
+
+      <!-- Arrow indicators -->
+      <div class="direction-arrow arrow-up" id="arrowUp"></div>
+      <div class="direction-arrow arrow-down" id="arrowDown"></div>
+      <div class="direction-arrow arrow-left" id="arrowLeft"></div>
+      <div class="direction-arrow arrow-right" id="arrowRight"></div>
+
+      <!-- Center dot -->
+      <div class="dpad-center-dot"></div>
+    </div>
+  </div>
+
+  <div class="ok-button" id="okButton">OK</div>
+
+  <script>
+    const connectionStatusEl = document.getElementById('connectionStatus');
+    const statusTextEl = document.getElementById('statusText');
+    const dpadArea = document.getElementById('dpadArea');
+    const okButton = document.getElementById('okButton');
+
+    const highlights = {
+      ArrowUp: document.getElementById('hlUp'),
+      ArrowDown: document.getElementById('hlDown'),
+      ArrowLeft: document.getElementById('hlLeft'),
+      ArrowRight: document.getElementById('hlRight'),
+    };
+
+    const arrows = {
+      ArrowUp: document.getElementById('arrowUp'),
+      ArrowDown: document.getElementById('arrowDown'),
+      ArrowLeft: document.getElementById('arrowLeft'),
+      ArrowRight: document.getElementById('arrowRight'),
+    };
+
+    let currentDirection = null;
+
+    // =================== WebSocket ===================
+    let ws = null;
+    let reconnectTimeout = null;
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}`;
+
+      statusTextEl.textContent = 'Connecting...';
+      connectionStatusEl.classList.remove('connected');
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        statusTextEl.textContent = 'Connected';
+        connectionStatusEl.classList.add('connected');
+        if (reconnectTimeout) {
+          clearTimeout(reconnectTimeout);
+          reconnectTimeout = null;
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'welcome') {
+            console.log('Server:', data.message);
+          }
+        } catch (error) {
+          console.error('Error parsing server message:', error);
+        }
+      };
+
+      ws.onerror = () => {};
+
+      ws.onclose = () => {
+        statusTextEl.textContent = 'Disconnected';
+        connectionStatusEl.classList.remove('connected');
+        reconnectTimeout = setTimeout(() => connectWebSocket(), 2000);
+      };
+    }
+
+    function sendKeyEvent(key, action) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ key, action }));
+      }
+    }
+
+    // =================== D-Pad direction from touch ===================
+    function getDirection(touch) {
+      const rect = dpadArea.getBoundingClientRect();
+      const x = touch.clientX - rect.left;
+      const y = touch.clientY - rect.top;
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+
+      const dx = x - cx;
+      const dy = y - cy;
+
+      // Determine dominant axis
+      // Use aspect ratio to normalize so the zones feel even on non-square screens
+      const normDx = dx / rect.width;
+      const normDy = dy / rect.height;
+
+      if (Math.abs(normDx) > Math.abs(normDy)) {
+        return normDx > 0 ? 'ArrowRight' : 'ArrowLeft';
+      } else {
+        return normDy > 0 ? 'ArrowDown' : 'ArrowUp';
+      }
+    }
+
+    function setDirection(dir) {
+      if (dir === currentDirection) return;
+
+      // Release old direction
+      if (currentDirection) {
+        sendKeyEvent(currentDirection, 'up');
+        highlights[currentDirection].classList.remove('active');
+        arrows[currentDirection].classList.remove('active');
+      }
+
+      // Press new direction
+      currentDirection = dir;
+      if (dir) {
+        sendKeyEvent(dir, 'down');
+        highlights[dir].classList.add('active');
+        arrows[dir].classList.add('active');
+      }
+    }
+
+    function clearDirection() {
+      if (currentDirection) {
+        sendKeyEvent(currentDirection, 'up');
+        highlights[currentDirection].classList.remove('active');
+        arrows[currentDirection].classList.remove('active');
+        currentDirection = null;
+      }
+    }
+
+    // Touch events on the D-pad area
+    dpadArea.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      setDirection(getDirection(e.touches[0]));
+    }, { passive: false });
+
+    dpadArea.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      setDirection(getDirection(e.touches[0]));
+    }, { passive: false });
+
+    dpadArea.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      clearDirection();
+    }, { passive: false });
+
+    dpadArea.addEventListener('touchcancel', (e) => {
+      e.preventDefault();
+      clearDirection();
+    }, { passive: false });
+
+    // Mouse events for desktop testing
+    let mouseDown = false;
+
+    dpadArea.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      mouseDown = true;
+      setDirection(getDirection(e));
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      setDirection(getDirection(e));
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (mouseDown) {
+        mouseDown = false;
+        clearDirection();
+      }
+    });
+
+    // =================== OK Button ===================
+    let okActive = false;
+
+    function okDown(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!okActive) {
+        okActive = true;
+        okButton.classList.add('active');
+        sendKeyEvent('Enter', 'down');
+      }
+    }
+
+    function okUp(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (okActive) {
+        okActive = false;
+        okButton.classList.remove('active');
+        sendKeyEvent('Enter', 'up');
+      }
+    }
+
+    okButton.addEventListener('touchstart', okDown, { passive: false });
+    okButton.addEventListener('touchend', okUp, { passive: false });
+    okButton.addEventListener('touchcancel', okUp, { passive: false });
+    okButton.addEventListener('mousedown', okDown);
+    okButton.addEventListener('mouseup', okUp);
+    okButton.addEventListener('mouseleave', okUp);
+
+    // =================== Prevent defaults ===================
+    document.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    // =================== Back to Menu ===================
+    function backToMenu() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: 'menu' }));
+      }
+      window.location.href = '/';
+    }
+
+    // =================== Init ===================
+    connectWebSocket();
+  </script>
+</body>
+</html>

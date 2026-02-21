@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hologame V - Scoreboards</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Jersey 10', cursive;
+      background: #000;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      overflow: hidden;
+    }
+
+    /* Scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.15) 2px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ===================== Desktop / TV layout ===================== */
+    .outer-ring {
+      position: relative;
+      width: min(90vw, 90vh);
+      height: min(90vw, 90vh);
+      border-radius: 50%;
+      background: conic-gradient(from 220deg, #ff0000, #ff4400, #ff6600, #ff4400, #ff0000);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .inner-circle {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #111 0%, #000 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title {
+      font-size: clamp(2.5rem, 8vw, 5.5rem);
+      color: #00e5ff;
+      text-shadow: 4px 4px 0px #cc0000, 6px 6px 0px rgba(0,0,0,0.4), 0 0 30px rgba(0, 229, 255, 0.3);
+      letter-spacing: 3px;
+      margin-bottom: 0.1rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2.8vw, 1.8rem);
+      color: #ffffff;
+      text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.8);
+      margin-bottom: clamp(1rem, 3vh, 2.5rem);
+      text-align: center;
+    }
+
+    .games-layout {
+      position: relative;
+      width: clamp(300px, 75%, 550px);
+      height: clamp(300px, 58%, 480px);
+    }
+
+    .game-card {
+      position: absolute;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .game-card:hover {
+      transform: scale(1.08);
+    }
+
+    .game-card:active {
+      transform: scale(0.95);
+    }
+
+    .game-thumb {
+      width: clamp(110px, 22vw, 180px);
+      height: clamp(110px, 22vw, 180px);
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      object-fit: cover;
+      display: block;
+      margin: 0 auto;
+      background: #111;
+    }
+
+    .game-title {
+      font-size: clamp(1.1rem, 2.5vw, 1.7rem);
+      color: #ff2222;
+      text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+      margin-top: 0.5rem;
+    }
+
+    /* Triangle layout positions */
+    .game-top {
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .game-left {
+      bottom: 0;
+      left: 5%;
+      transform: translateX(0%);
+    }
+
+    .game-right {
+      bottom: 0;
+      right: 5%;
+      transform: translateX(0%);
+    }
+
+    .game-top:hover { transform: translateX(-50%) scale(1.08); }
+    .game-left:hover { transform: translateX(0%) scale(1.08); }
+    .game-right:hover { transform: translateX(0%) scale(1.08); }
+
+    /* Back link (desktop) */
+    .back-link {
+      margin-top: clamp(0.5rem, 2vh, 1.5rem);
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: #ff2222;
+      text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .back-link:hover {
+      transform: scale(1.08);
+      color: #00e5ff;
+    }
+
+    .back-link:active {
+      transform: scale(0.95);
+    }
+
+    /* ===================== Phone layout ===================== */
+    .phone-layout {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        overflow-y: auto;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+
+      .outer-ring {
+        display: none;
+      }
+
+      .phone-layout {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        min-height: 100vh;
+        padding: 2rem 1rem 3rem;
+      }
+
+      .phone-title {
+        font-size: 3rem;
+        color: #00e5ff;
+        text-shadow: 3px 3px 0px #cc0000, 0 0 20px rgba(0, 229, 255, 0.3);
+        letter-spacing: 2px;
+        margin-bottom: 0.3rem;
+        text-align: center;
+      }
+
+      .phone-subtitle {
+        font-size: 1.3rem;
+        color: #ffffff;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.8);
+        margin-bottom: 2rem;
+        text-align: center;
+      }
+
+      .phone-games-list {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        width: 100%;
+        max-width: 400px;
+      }
+
+      .phone-game-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+        width: 100%;
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .phone-game-card:active {
+        transform: scale(0.95);
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .phone-game-thumb {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.85);
+        object-fit: cover;
+        background: #111;
+      }
+
+      .phone-game-title {
+        font-size: 1.6rem;
+        color: #ff2222;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+        margin-top: 0.6rem;
+      }
+
+      .phone-back-link {
+        display: block;
+        width: 100%;
+        max-width: 400px;
+        margin-top: 1rem;
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-family: 'Jersey 10', cursive;
+        font-size: 1.6rem;
+        color: #ff2222;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+        text-decoration: none;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+      }
+
+      .phone-back-link:active {
+        transform: scale(0.95);
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Desktop / TV layout (circular) -->
+  <div class="outer-ring">
+    <div class="inner-circle">
+      <h1 class="title">Scoreboards</h1>
+      <p class="subtitle">Select a game</p>
+
+      <div class="games-layout">
+        <a class="game-card game-top" href="/scoreboards/breakout">
+          <img class="game-thumb" src="/landing/images/breakout.png" alt="Breakout">
+          <div class="game-title">Breakout</div>
+        </a>
+
+        <a class="game-card game-left" href="/scoreboards/pacman">
+          <img class="game-thumb" src="/landing/images/pacman.png" alt="Pac-Man">
+          <div class="game-title">Pac-Man</div>
+        </a>
+
+        <a class="game-card game-right" href="/scoreboards/survive">
+          <img class="game-thumb" src="/landing/images/survive.jpg" alt="Survive">
+          <div class="game-title">Survive</div>
+        </a>
+      </div>
+      <a class="back-link" href="/">Back</a>
+    </div>
+  </div>
+
+  <!-- Phone layout (scrollable list) -->
+  <div class="phone-layout">
+    <h1 class="phone-title">Scoreboards</h1>
+    <p class="phone-subtitle">Select a game</p>
+
+    <div class="phone-games-list">
+      <div class="phone-game-card" data-path="/scoreboards/breakout">
+        <img class="phone-game-thumb" src="/landing/images/breakout.png" alt="Breakout">
+        <div class="phone-game-title">Breakout</div>
+      </div>
+
+      <div class="phone-game-card" data-path="/scoreboards/pacman">
+        <img class="phone-game-thumb" src="/landing/images/pacman.png" alt="Pac-Man">
+        <div class="phone-game-title">Pac-Man</div>
+      </div>
+
+      <div class="phone-game-card" data-path="/scoreboards/survive">
+        <img class="phone-game-thumb" src="/landing/images/survive.jpg" alt="Survive">
+        <div class="phone-game-title">Survive</div>
+      </div>
+    </div>
+    <div class="phone-back-link" onclick="navigateTo('/')">Back</div>
+  </div>
+
+  <script>
+    function navigateTo(path) {
+      fetch('/navigate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      }).catch(err => console.error('Failed to navigate kiosk:', err));
+      setTimeout(() => { window.location.href = path; }, 300);
+    }
+
+    document.querySelectorAll('.phone-game-card[data-path]').forEach(card => {
+      card.addEventListener('click', () => navigateTo(card.dataset.path));
+    });
+  </script>
+</body>
+</html>

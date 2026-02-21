@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title><!--GAME_TITLE--> - Controller</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      overflow: hidden;
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    body {
+      font-family: 'Jersey 10', cursive;
+      background: #000;
+      color: white;
+      position: fixed;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 0.8rem;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 0.3rem;
+      flex-shrink: 0;
+    }
+
+    .game-title {
+      font-size: 1.8rem;
+      color: #00e5ff;
+      text-shadow: 2px 2px 0px #cc0000;
+      letter-spacing: 1px;
+    }
+
+    .status {
+      font-size: 1rem;
+      opacity: 0.7;
+    }
+
+    .connection-status {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff2222;
+      margin-right: 0.3rem;
+      animation: pulse 2s infinite;
+    }
+
+    .connection-status.connected {
+      background: #00ff88;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Controls area */
+    .controls {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0.5rem;
+      gap: 1rem;
+    }
+
+    /* Analog Stick */
+    .analog-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .analog-label {
+      font-size: 1.1rem;
+      color: #ff2222;
+      margin-bottom: 0.4rem;
+    }
+
+    .analog-base {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 70%);
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .analog-knob {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #444, #222);
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+      position: absolute;
+      transition: none;
+      will-change: transform;
+    }
+
+    .analog-knob.active {
+      border-color: #00e5ff;
+      box-shadow: 0 0 25px rgba(0, 229, 255, 0.5);
+    }
+
+    /* D-Pad (small, for menus) */
+    .menu-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .menu-label {
+      font-size: 1.1rem;
+      color: #ff2222;
+    }
+
+    .dpad {
+      position: relative;
+      width: 130px;
+      height: 130px;
+    }
+
+    .dpad-button {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .dpad-button.active {
+      background: #00e5ff;
+      border-color: #00e5ff;
+      color: #000;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.5);
+    }
+
+    .dpad-arrow {
+      width: 0;
+      height: 0;
+      border: 7px solid transparent;
+    }
+
+    .dpad-up .dpad-arrow {
+      border-bottom: 10px solid white;
+      border-top: none;
+    }
+
+    .dpad-down .dpad-arrow {
+      border-top: 10px solid white;
+      border-bottom: none;
+    }
+
+    .dpad-left .dpad-arrow {
+      border-right: 10px solid white;
+      border-left: none;
+    }
+
+    .dpad-right .dpad-arrow {
+      border-left: 10px solid white;
+      border-right: none;
+    }
+
+    .dpad-button.active .dpad-arrow {
+      border-color: transparent;
+    }
+
+    .dpad-up.active .dpad-arrow { border-bottom-color: #000; }
+    .dpad-down.active .dpad-arrow { border-top-color: #000; }
+    .dpad-left.active .dpad-arrow { border-right-color: #000; }
+    .dpad-right.active .dpad-arrow { border-left-color: #000; }
+
+    .dpad-up { top: 0; left: 43px; }
+    .dpad-down { bottom: 0; left: 43px; }
+    .dpad-left { top: 43px; left: 0; }
+    .dpad-right { top: 43px; right: 0; }
+
+    .dpad-center {
+      top: 43px;
+      left: 43px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    /* OK Button */
+    .ok-button {
+      width: 60px;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 0.3rem;
+    }
+
+    .ok-button.active {
+      background: #ff2222;
+      border-color: #ff2222;
+      box-shadow: 0 0 12px rgba(255, 34, 34, 0.5);
+    }
+
+    /* Back Button */
+    .back-button {
+      position: fixed;
+      top: 0.6rem;
+      right: 0.6rem;
+      padding: 0.4rem 0.8rem;
+      background: rgba(255, 34, 34, 0.15);
+      border: 2px solid rgba(255, 34, 34, 0.3);
+      border-radius: 8px;
+      color: #ff2222;
+      font-family: 'Jersey 10', cursive;
+      font-size: 1.1rem;
+      cursor: pointer;
+      z-index: 1000;
+    }
+
+    .back-button:active {
+      background: rgba(255, 34, 34, 0.3);
+    }
+
+    /* Portrait layout */
+    @media (orientation: portrait) {
+      .controls {
+        flex-direction: column;
+        justify-content: space-around;
+        padding: 0.5rem;
+      }
+
+      .analog-base {
+        width: 200px;
+        height: 200px;
+      }
+
+      .analog-knob {
+        width: 80px;
+        height: 80px;
+      }
+
+      .dpad {
+        width: 120px;
+        height: 120px;
+      }
+
+      .dpad-button {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+      }
+
+      .dpad-up { left: 40px; }
+      .dpad-down { left: 40px; }
+      .dpad-left { top: 40px; }
+      .dpad-right { top: 40px; }
+      .dpad-center { top: 40px; left: 40px; }
+    }
+
+    /* Landscape small screens */
+    @media (max-width: 700px) and (orientation: landscape) {
+      .header { padding: 0.1rem; }
+      .game-title { font-size: 1.4rem; }
+      .analog-base { width: 150px; height: 150px; }
+      .analog-knob { width: 60px; height: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <button class="back-button" onclick="backToMenu()">Menu</button>
+
+  <div class="container">
+    <div class="header">
+      <div class="game-title" id="gameTitle"><!--GAME_TITLE--></div>
+      <div class="status">
+        <span class="connection-status" id="connectionStatus"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <!-- Analog Stick (main input) -->
+      <div class="analog-container">
+        <div class="analog-label">Move</div>
+        <div class="analog-base" id="analogBase">
+          <div class="analog-knob" id="analogKnob"></div>
+        </div>
+      </div>
+
+      <!-- D-Pad + OK (menu navigation) -->
+      <div class="menu-controls">
+        <div class="menu-label">Menu</div>
+        <div class="dpad">
+          <div class="dpad-button dpad-up" data-key="ArrowUp"><span class="dpad-arrow"></span></div>
+          <div class="dpad-button dpad-down" data-key="ArrowDown"><span class="dpad-arrow"></span></div>
+          <div class="dpad-button dpad-left" data-key="ArrowLeft"><span class="dpad-arrow"></span></div>
+          <div class="dpad-button dpad-right" data-key="ArrowRight"><span class="dpad-arrow"></span></div>
+          <div class="dpad-button dpad-center"></div>
+        </div>
+        <div class="ok-button" data-key="Enter">OK</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const connectionStatusEl = document.getElementById('connectionStatus');
+    const statusTextEl = document.getElementById('statusText');
+    const buttons = document.querySelectorAll('.dpad-button[data-key], .ok-button[data-key]');
+    const activeButtons = new Map();
+
+    // =================== WebSocket ===================
+    let ws = null;
+    let reconnectTimeout = null;
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}`;
+
+      statusTextEl.textContent = 'Connecting...';
+      connectionStatusEl.classList.remove('connected');
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        statusTextEl.textContent = 'Connected';
+        connectionStatusEl.classList.add('connected');
+        if (reconnectTimeout) {
+          clearTimeout(reconnectTimeout);
+          reconnectTimeout = null;
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'welcome') {
+            console.log('Server:', data.message);
+          }
+        } catch (error) {
+          console.error('Error parsing server message:', error);
+        }
+      };
+
+      ws.onerror = () => {};
+
+      ws.onclose = () => {
+        statusTextEl.textContent = 'Disconnected';
+        connectionStatusEl.classList.remove('connected');
+        reconnectTimeout = setTimeout(() => connectWebSocket(), 2000);
+      };
+    }
+
+    function sendKeyEvent(key, action) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ key, action }));
+      }
+    }
+
+    // =================== D-Pad & OK Buttons ===================
+    function handleButtonDown(button, key) {
+      if (!activeButtons.has(button)) {
+        button.classList.add('active');
+        activeButtons.set(button, key);
+        sendKeyEvent(key, 'down');
+      }
+    }
+
+    function handleButtonUp(button, key) {
+      if (activeButtons.has(button)) {
+        button.classList.remove('active');
+        activeButtons.delete(button);
+        sendKeyEvent(key, 'up');
+      }
+    }
+
+    buttons.forEach(button => {
+      const key = button.dataset.key;
+      if (!key) return;
+
+      button.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handleButtonDown(button, key);
+      }, { passive: false });
+
+      button.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        handleButtonUp(button, key);
+      }, { passive: false });
+
+      button.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        handleButtonUp(button, key);
+      }, { passive: false });
+
+      button.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        handleButtonDown(button, key);
+      });
+
+      button.addEventListener('mouseup', (e) => {
+        e.preventDefault();
+        handleButtonUp(button, key);
+      });
+
+      button.addEventListener('mouseleave', () => handleButtonUp(button, key));
+    });
+
+    // =================== Analog Stick ===================
+    const analogBase = document.getElementById('analogBase');
+    const analogKnob = document.getElementById('analogKnob');
+    let analogActive = false;
+    let analogCurrentKey = null; // 'ArrowLeft' or 'ArrowRight' or null
+    const DEAD_ZONE = 0.15; // 15% dead zone
+
+    function getAnalogPosition(touch) {
+      const rect = analogBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxDist = rect.width / 2;
+
+      let dx = touch.clientX - centerX;
+      let dy = touch.clientY - centerY;
+
+      // Clamp to circle
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > maxDist) {
+        dx = (dx / dist) * maxDist;
+        dy = (dy / dist) * maxDist;
+      }
+
+      return {
+        dx, dy,
+        normalX: dx / maxDist, // -1 to 1
+        normalY: dy / maxDist  // -1 to 1
+      };
+    }
+
+    function updateAnalogStick(pos) {
+      // Move the knob visually
+      analogKnob.style.transform = `translate(${pos.dx}px, ${pos.dy}px)`;
+
+      // Determine direction based on horizontal axis
+      let newKey = null;
+      if (pos.normalX < -DEAD_ZONE) {
+        newKey = 'ArrowLeft';
+      } else if (pos.normalX > DEAD_ZONE) {
+        newKey = 'ArrowRight';
+      }
+
+      // Send key events only on change
+      if (newKey !== analogCurrentKey) {
+        // Release old key
+        if (analogCurrentKey) {
+          sendKeyEvent(analogCurrentKey, 'up');
+        }
+        // Press new key
+        if (newKey) {
+          sendKeyEvent(newKey, 'down');
+        }
+        analogCurrentKey = newKey;
+      }
+    }
+
+    function resetAnalogStick() {
+      analogKnob.style.transform = 'translate(0px, 0px)';
+      analogKnob.classList.remove('active');
+      if (analogCurrentKey) {
+        sendKeyEvent(analogCurrentKey, 'up');
+        analogCurrentKey = null;
+      }
+      analogActive = false;
+    }
+
+    // Touch events for analog stick
+    analogBase.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      analogActive = true;
+      analogKnob.classList.add('active');
+      const pos = getAnalogPosition(e.touches[0]);
+      updateAnalogStick(pos);
+    }, { passive: false });
+
+    analogBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!analogActive) return;
+      const pos = getAnalogPosition(e.touches[0]);
+      updateAnalogStick(pos);
+    }, { passive: false });
+
+    analogBase.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      resetAnalogStick();
+    }, { passive: false });
+
+    analogBase.addEventListener('touchcancel', (e) => {
+      e.preventDefault();
+      resetAnalogStick();
+    }, { passive: false });
+
+    // Mouse events for desktop testing
+    let mouseDown = false;
+    analogBase.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      mouseDown = true;
+      analogActive = true;
+      analogKnob.classList.add('active');
+      const pos = getAnalogPosition(e);
+      updateAnalogStick(pos);
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      const pos = getAnalogPosition(e);
+      updateAnalogStick(pos);
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (mouseDown) {
+        mouseDown = false;
+        resetAnalogStick();
+      }
+    });
+
+    // =================== Prevent defaults ===================
+    document.addEventListener('touchmove', (e) => {
+      if (!analogActive) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    // =================== Back to Menu ===================
+    function backToMenu() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: 'menu' }));
+      }
+      window.location.href = '/';
+    }
+
+    // =================== Init ===================
+    connectWebSocket();
+  </script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keyboard Test Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 800px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: #00ff88;
+    }
+
+    .instructions {
+      font-size: 1.2rem;
+      margin-bottom: 3rem;
+      opacity: 0.8;
+    }
+
+    .display {
+      background: #0f0f1e;
+      border: 3px solid #00ff88;
+      border-radius: 12px;
+      padding: 2rem;
+      min-height: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .key-event {
+      padding: 1rem;
+      background: rgba(0, 255, 136, 0.1);
+      border-left: 4px solid #00ff88;
+      border-radius: 4px;
+      text-align: left;
+      font-size: 1.1rem;
+      animation: slideIn 0.2s ease;
+    }
+
+    .key-event.keyup {
+      border-left-color: #ff0088;
+      background: rgba(255, 0, 136, 0.1);
+    }
+
+    .key-name {
+      font-weight: bold;
+      font-size: 1.3rem;
+      color: #00ff88;
+    }
+
+    .key-event.keyup .key-name {
+      color: #ff0088;
+    }
+
+    .timestamp {
+      opacity: 0.6;
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    .currently-pressed {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(0, 255, 136, 0.05);
+      border-radius: 8px;
+    }
+
+    .pressed-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 1rem;
+      min-height: 3rem;
+    }
+
+    .key-badge {
+      padding: 0.5rem 1rem;
+      background: #00ff88;
+      color: #1a1a2e;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .clear-btn {
+      margin-top: 1.5rem;
+      padding: 0.8rem 2rem;
+      background: #ff0088;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #ff3399;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 Keyboard Test Game</h1>
+    <p class="instructions">Press any keys on your keyboard (or gamepad in Phase 4)</p>
+
+    <div class="currently-pressed">
+      <h3>Currently Pressed:</h3>
+      <div class="pressed-keys" id="pressedKeys">
+        <span style="opacity: 0.5;">No keys pressed</span>
+      </div>
+    </div>
+
+    <div class="display" id="eventLog"></div>
+
+    <button class="clear-btn" onclick="clearLog()">Clear Log</button>
+  </div>
+
+  <script>
+    const eventLog = document.getElementById('eventLog');
+    const pressedKeys = document.getElementById('pressedKeys');
+    const currentKeys = new Set();
+    const maxEvents = 10;
+
+    function updatePressedKeys() {
+      if (currentKeys.size === 0) {
+        pressedKeys.innerHTML = '<span style="opacity: 0.5;">No keys pressed</span>';
+      } else {
+        pressedKeys.innerHTML = Array.from(currentKeys)
+          .map(key => `<span class="key-badge">${key}</span>`)
+          .join('');
+      }
+    }
+
+    function logEvent(type, key) {
+      const event = document.createElement('div');
+      event.className = `key-event ${type}`;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString() + '.' + now.getMilliseconds();
+
+      event.innerHTML = `
+        <div>
+          <span style="opacity: 0.6;">${type === 'keydown' ? '▼' : '▲'}</span>
+          <span class="key-name">${key}</span>
+        </div>
+        <div class="timestamp">${timeStr}</div>
+      `;
+
+      eventLog.insertBefore(event, eventLog.firstChild);
+
+      // Keep only recent events
+      while (eventLog.children.length > maxEvents) {
+        eventLog.removeChild(eventLog.lastChild);
+      }
+    }
+
+    function clearLog() {
+      eventLog.innerHTML = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      // Prevent default for arrow keys and space to avoid page scrolling
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+
+      if (!currentKeys.has(e.key)) {
+        currentKeys.add(e.key);
+        logEvent('keydown', e.key);
+        updatePressedKeys();
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      currentKeys.delete(e.key);
+      logEvent('keyup', e.key);
+      updatePressedKeys();
+    });
+
+    // Log initial message
+    setTimeout(() => {
+      const welcome = document.createElement('div');
+      welcome.style.textAlign = 'center';
+      welcome.style.opacity = '0.5';
+      welcome.style.padding = '2rem';
+      welcome.innerHTML = 'Waiting for input...';
+      eventLog.appendChild(welcome);
+    }, 100);
+  </script>
+</body>
+</html>

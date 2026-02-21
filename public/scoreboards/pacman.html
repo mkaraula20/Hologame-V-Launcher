@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><!--GAME_TITLE--> - Scoreboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Jersey 10', cursive;
+      background: #0a0a0a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    /* Scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.15) 2px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ===================== Desktop / TV layout ===================== */
+    .outer-ring {
+      position: relative;
+      width: min(90vw, 90vh);
+      height: min(90vw, 90vh);
+      border-radius: 50%;
+      background: conic-gradient(from 220deg, #2121de, #3333ff, #2121de, #1a1ab0, #2121de);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .inner-circle {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #111 0%, #0a0a0a 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 2rem;
+    }
+
+    .title {
+      font-size: clamp(2rem, 6vw, 4rem);
+      color: #ffff00;
+      text-shadow: 4px 4px 0px #2121de, 6px 6px 0px rgba(0,0,0,0.4), 0 0 30px rgba(255, 255, 0, 0.3);
+      letter-spacing: 3px;
+      margin-bottom: 0.1rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2.8vw, 1.8rem);
+      color: #ffffff;
+      text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.8);
+      margin-bottom: clamp(0.5rem, 2vh, 1.5rem);
+      text-align: center;
+    }
+
+    .scoreboard-container {
+      width: clamp(280px, 70%, 500px);
+      max-height: clamp(200px, 45vh, 350px);
+      overflow-y: auto;
+    }
+
+    .scoreboard-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .scoreboard-container::-webkit-scrollbar-track {
+      background: rgba(33, 33, 222, 0.05);
+      border-radius: 3px;
+    }
+
+    .scoreboard-container::-webkit-scrollbar-thumb {
+      background: rgba(33, 33, 222, 0.4);
+      border-radius: 3px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #111;
+      color: #ffff00;
+      text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.8);
+      font-size: clamp(1rem, 2vw, 1.4rem);
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+      border-bottom: 2px solid rgba(33, 33, 222, 0.4);
+    }
+
+    thead th:last-child {
+      text-align: right;
+    }
+
+    tbody td {
+      font-size: clamp(0.9rem, 1.8vw, 1.3rem);
+      padding: 0.3rem 0.6rem;
+      border-bottom: 1px solid rgba(33, 33, 222, 0.1);
+      color: #ccc;
+    }
+
+    tbody td:last-child {
+      text-align: right;
+      color: #ffff00;
+    }
+
+    tbody tr:nth-child(-n+3) td:first-child {
+      color: #ffff00;
+    }
+
+    .rank {
+      color: rgba(255, 255, 255, 0.4);
+      width: 2.5rem;
+    }
+
+    .empty-state {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: rgba(255, 255, 255, 0.5);
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+
+    .back-link {
+      margin-top: clamp(0.5rem, 2vh, 1.5rem);
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: #2121de;
+      text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .back-link:hover {
+      transform: scale(1.08);
+      color: #ffff00;
+    }
+
+    .back-link:active {
+      transform: scale(0.95);
+    }
+
+    /* ===================== Phone layout ===================== */
+    .phone-layout {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        overflow-y: auto;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+
+      .outer-ring {
+        display: none;
+      }
+
+      .phone-layout {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        min-height: 100vh;
+        padding: 2rem 1rem 3rem;
+      }
+
+      .phone-title {
+        font-size: 3rem;
+        color: #ffff00;
+        text-shadow: 3px 3px 0px #2121de, 0 0 20px rgba(255, 255, 0, 0.3);
+        letter-spacing: 2px;
+        margin-bottom: 0.3rem;
+        text-align: center;
+      }
+
+      .phone-subtitle {
+        font-size: 1.3rem;
+        color: #ffffff;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.8);
+        margin-bottom: 1.5rem;
+        text-align: center;
+      }
+
+      .phone-scoreboard-container {
+        width: 100%;
+        max-width: 400px;
+        border-radius: 16px;
+        background: rgba(33, 33, 222, 0.05);
+        border: 1px solid rgba(33, 33, 222, 0.2);
+        padding: 1rem;
+        overflow-x: auto;
+      }
+
+      .phone-scoreboard-container table {
+        width: 100%;
+      }
+
+      .phone-scoreboard-container thead th {
+        background: transparent;
+      }
+
+      .phone-back-link {
+        display: block;
+        width: 100%;
+        max-width: 400px;
+        margin-top: 1.5rem;
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(33, 33, 222, 0.05);
+        border: 1px solid rgba(33, 33, 222, 0.2);
+        font-family: 'Jersey 10', cursive;
+        font-size: 1.6rem;
+        color: #5555ff;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+        text-decoration: none;
+        text-align: center;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+      }
+
+      .phone-back-link:active {
+        transform: scale(0.95);
+        background: rgba(33, 33, 222, 0.1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Desktop / TV layout (circular) -->
+  <div class="outer-ring">
+    <div class="inner-circle">
+      <h1 class="title"><!--GAME_TITLE--></h1>
+      <p class="subtitle">High Scores</p>
+      <div class="scoreboard-container" id="desktopScoreboard"></div>
+      <a class="back-link" href="/scoreboards">Back</a>
+    </div>
+  </div>
+
+  <!-- Phone layout -->
+  <div class="phone-layout">
+    <h1 class="phone-title"><!--GAME_TITLE--></h1>
+    <p class="phone-subtitle">High Scores</p>
+    <div class="phone-scoreboard-container" id="phoneScoreboard"></div>
+    <div class="phone-back-link" onclick="navigateTo('/scoreboards')">Back</div>
+  </div>
+
+  <script>
+    function navigateTo(path) {
+      fetch('/navigate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      }).catch(err => console.error('Failed to navigate kiosk:', err));
+      setTimeout(() => { window.location.href = path; }, 300);
+    }
+
+    const gameSlug = '<!--GAME_SLUG-->';
+    const storageKeys = {
+      breakout: 'breakoutScoreboard',
+      pacman: 'pacmanScoreboard',
+      survive: 'surviveRoguelikeScoreboard',
+    };
+
+    function parseCsv(csv) {
+      const lines = csv.trim().split('\n');
+      if (lines.length < 2) return [];
+      const header = lines[0].split(',').map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const cols = line.split(',');
+        const obj = {};
+        header.forEach((h, i) => { obj[h] = cols[i] ? cols[i].trim() : ''; });
+        return obj;
+      });
+    }
+
+    function renderTable(scores) {
+      if (!scores.length) {
+        return '<div class="empty-state">No high scores for this game yet!</div>';
+      }
+
+      const columns = Object.keys(scores[0]).filter(k => k.toLowerCase() !== 'rank');
+
+      let html = '<table><thead><tr><th class="rank">#</th>';
+      columns.forEach(col => {
+        html += `<th>${col.charAt(0).toUpperCase() + col.slice(1)}</th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      scores.forEach((row, i) => {
+        html += `<tr><td class="rank">${i + 1}</td>`;
+        columns.forEach(col => {
+          html += `<td>${row[col]}</td>`;
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      return html;
+    }
+
+    function display(csv) {
+      let scores = csv ? parseCsv(csv) : [];
+      scores = scores
+        .sort((a, b) => Number(b.Score || 0) - Number(a.Score || 0))
+        .slice(0, 10);
+      const html = renderTable(scores);
+      document.getElementById('desktopScoreboard').innerHTML = html;
+      document.getElementById('phoneScoreboard').innerHTML = html;
+    }
+
+    const key = storageKeys[gameSlug] || `${gameSlug}Scoreboard`;
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      display(raw);
+      fetch(`/api/scores/${gameSlug}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ csv: raw })
+      }).catch(() => {});
+    } else {
+      fetch(`/api/scores/${gameSlug}`)
+        .then(r => r.json())
+        .then(data => display(data.csv))
+        .catch(() => display(''));
+    }
+  </script>
+</body>
+</html>
